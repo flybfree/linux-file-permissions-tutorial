@@ -77,6 +77,15 @@
     .perm-toggle span { font: .9rem var(--mono); }
     .read-on { color:var(--blue); } .write-on { color:var(--amber); } .exec-on { color:var(--mint); }
     .number-panel { display:flex; flex-direction:column; gap:12px; }
+    .sticky-toggle { display:flex; align-items:flex-start; gap:10px; border:1px solid #34463a; border-radius:11px; padding:11px; background:#101a13; cursor:pointer; }
+    .sticky-toggle input { accent-color:var(--green); width:18px; height:18px; margin:3px 0 0; flex:none; }
+    .sticky-toggle strong { display:block; color:var(--text); }
+    .sticky-toggle small { display:block; color:var(--muted); line-height:1.4; }
+    .umask-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0; }
+    .umask-result { background:#101a13; border:1px solid #2c3d31; border-radius:10px; padding:12px; }
+    .umask-result strong { display:block; color:var(--green); font:800 1.55rem var(--mono); }
+    .umask-result code { color:var(--blue); }
+    #umaskFeedback { min-height:1.5em; color:var(--muted); }
     .octal-display { display:flex; align-items:center; justify-content:space-between; gap:14px; }
     .octal-value { font:800 2.25rem/1 var(--mono); letter-spacing:.04em; color:var(--green); }
     .text-mode { font:700 1.15rem var(--mono); color:var(--blue); }
@@ -156,14 +165,14 @@
       <div class="card" style="margin-top:12px">
         <h3>Reading <code>ls -l</code></h3>
         <div class="code" aria-label="Example long listing"><span style="color:var(--muted)">-</span><span style="color:var(--blue)">rwx</span><span style="color:var(--mint)">r-x</span><span style="color:var(--amber)">r--</span> 1 maya dev 2048 Jun 12 09:30 deploy.sh<br>&nbsp; <span class="muted">│ └ other: read only</span><br>&nbsp; <span class="muted">└ group: read + execute</span><br><span class="muted">└ owner: read + write + execute</span></div>
-        <p class="muted">The first character describes the object (<code>-</code> regular file, <code>d</code> directory, <code>l</code> symbolic link). The next nine characters are three sets of <code>rwx</code>, in owner → group → other order.</p>
+        <p class="muted">The first character describes the object (<code>-</code> regular file, <code>d</code> directory, <code>l</code> symbolic link). The next nine characters are three sets of <code>rwx</code>, in owner → group → other order. A trailing <code>t</code> or <code>T</code> can show the sticky bit on a directory.</p>
       </div>
     </section>
 
     <section id="builder" aria-labelledby="builder-title">
       <div class="section-head"><span class="step">02 /</span><h2 id="builder-title">Build a permission mode</h2></div>
-      <p>Toggle the bits to see both forms update. For a regular file, <code>r</code> reads contents, <code>w</code> changes contents, and <code>x</code> runs it as a program.</p>
-      <div class="permissions-intro"><span class="file-chip"><span class="file-icon" aria-hidden="true">▤</span> <span>deploy.sh</span></span><span class="muted">The first digit in a four-digit mode can represent special bits; we focus on the usual nine bits here.</span></div>
+      <p>Toggle the bits to see both forms update. For a regular file, <code>r</code> reads contents, <code>w</code> changes contents, and <code>x</code> runs it as a program. On a directory, they mean list names, change entries, and traverse/search.</p>
+      <div class="permissions-intro"><span class="file-chip"><span class="file-icon" aria-hidden="true">▧</span> <span>shared/</span></span><span class="muted">The sticky bit is a special directory permission; octal digit <code>1</code> sets it.</span></div>
       <div class="permission-layout">
         <div class="card permission-card">
           <div class="permission-table" role="group" aria-label="Permission bits by class">
@@ -185,7 +194,8 @@
         <aside class="card number-panel" aria-live="polite">
           <div class="octal-display"><div><div class="muted" style="font-size:.8rem">OCTAL MODE</div><div class="octal-value" id="octal">754</div></div><div><div class="muted" style="font-size:.8rem">SYMBOLIC</div><div class="text-mode" id="symbolic">rwxr-xr--</div></div></div>
           <div class="breakdown" aria-label="Octal digits by class"><div class="digit-box"><strong id="ownerDigit">7</strong><small>owner = 4+2+1</small></div><div class="digit-box"><strong id="groupDigit">5</strong><small>group = 4+0+1</small></div><div class="digit-box"><strong id="otherDigit">4</strong><small>other = 4+0+0</small></div></div>
-          <div><div class="muted" style="font-size:.83rem;margin-bottom:6px">Try a common mode</div><div class="presets"><button class="preset" data-mode="644">644 · private edits</button><button class="preset" data-mode="755">755 · executable</button><button class="preset" data-mode="600">600 · owner only</button><button class="preset" data-mode="777" title="Avoid this for ordinary files">777 · risky</button></div></div>
+          <label class="sticky-toggle"><input type="checkbox" id="stickyBit" aria-label="Set sticky bit"><span><strong>Sticky bit <code>t</code></strong><small>On shared directories, users can remove or rename only their own entries (or entries owned by the directory owner/root).</small></span></label>
+          <div><div class="muted" style="font-size:.83rem;margin-bottom:6px">Try a common mode</div><div class="presets"><button class="preset" data-mode="644">644 · private edits</button><button class="preset" data-mode="755">755 · executable</button><button class="preset" data-mode="600">600 · owner only</button><button class="preset" data-mode="777" title="Avoid this for ordinary files">777 · risky</button><button class="preset" data-mode="1777">1777 · shared directory</button></div></div>
           <div class="callout"><strong>Why octal?</strong> Add the values for each class: read = 4, write = 2, execute = 1. So <code>rwx</code> is 4+2+1 = 7; <code>r-x</code> is 4+0+1 = 5.</div>
         </aside>
       </div>
@@ -198,7 +208,8 @@
         <div class="card">
           <div class="fields">
             <label class="field" for="currentUser">Current user<input id="currentUser" value="lee" autocomplete="off"></label>
-            <label class="field" for="ownerName">File owner<input id="ownerName" value="maya" autocomplete="off"></label>
+            <label class="field" for="ownerName"><span id="ownerLabel">File owner</span><input id="ownerName" value="maya" autocomplete="off"></label>
+            <label class="field" for="entryOwner" data-entry-owner-field hidden>Entry owner<input id="entryOwner" value="sam" autocomplete="off"></label>
             <label class="field" for="currentGroups">User's groups <small>(comma-separated)</small><input id="currentGroups" value="dev, qa" autocomplete="off"></label>
             <label class="field" for="fileGroup">File's group<input id="fileGroup" value="dev" autocomplete="off"></label>
             <label class="field" for="objectType">Object type<select id="objectType"><option value="file">Regular file</option><option value="directory">Directory</option></select></label>
@@ -221,9 +232,9 @@
         <button class="tab" id="tab-symbolic" role="tab" aria-selected="false" aria-controls="panel-symbolic">Symbolic</button>
       </div>
       <div class="card lesson-panel" id="panel-numeric" role="tabpanel" aria-labelledby="tab-numeric">
-        <h3>Numeric mode sets the whole permission triplet</h3>
+        <h3>Numeric mode sets permissions</h3>
         <div class="code command"><code>chmod 640 report.txt</code></div>
-        <p><code>6 = rw-</code> for the owner, <code>4 = r--</code> for the group, and <code>0 = ---</code> for others. This replaces the previous nine permission bits.</p>
+        <p><code>6 = rw-</code> for the owner, <code>4 = r--</code> for the group, and <code>0 = ---</code> for others. This replaces the previous nine permission bits. A leading special digit can add a special bit: <code>1</code> is sticky, as in <code>1777</code>.</p>
         <p class="muted">Use <code>chmod -R</code> with care: recursive changes can affect every file and directory below a path.</p>
       </div>
       <div class="card lesson-panel" id="panel-symbolic" role="tabpanel" aria-labelledby="tab-symbolic" hidden>
@@ -234,8 +245,24 @@
         <p>The first removes all permissions from others; the second adds read permission to all classes without changing their other bits.</p>
       </div>
       <div class="card" style="margin-top:12px">
-        <h3>New files and <code>umask</code></h3>
-        <p>When a program creates a file or directory, the <strong>umask</strong> masks off permissions from the usual starting modes: <code>666</code> for files and <code>777</code> for directories. With a common umask of <code>022</code>, new files commonly become <code>644</code> and directories <code>755</code>. Programs can choose stricter modes; umask is a mask, not ordinary subtraction.</p>
+        <h3>Sticky bit: safer shared directories</h3>
+        <p>On a sticky directory, write permission still lets users create entries, but they cannot remove or rename another user's entry. The entry owner, directory owner, and root can remove it. A common example is <code>/tmp</code>, often mode <code>1777</code>. The sticky bit has no useful effect on ordinary files on modern Linux.</p>
+        <div class="code command"><code>chmod +t shared/ &nbsp; # set sticky bit<br>chmod 1777 shared/ &nbsp; # sticky + rwx for everyone</code></div>
+        <p class="muted">In <code>ls -ld</code>, the final character is <code>t</code> when “other” also has execute, or uppercase <code>T</code> when it does not.</p>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h3>Umask: predict new-file permissions</h3>
+        <p>A <strong>umask</strong> is a bitmask that removes requested permissions when a program creates an object. A typical request is <code>666</code> for files and <code>777</code> for directories; with umask <code>022</code>, the results are <code>644</code> and <code>755</code>. Programs may request stricter starting modes. Umask clears bits—it is not ordinary subtraction.</p>
+        <div class="fields">
+          <label class="field" for="umaskValue">Umask (three octal digits)<input id="umaskValue" value="022" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="umaskFeedback"></label>
+          <div class="callout"><strong>Try:</strong> <code>022</code> (common), <code>027</code> (group read-only), or <code>077</code> (private).</div>
+        </div>
+        <div class="umask-grid" aria-live="polite">
+          <div class="umask-result"><span class="muted">Regular file · base 666</span><strong id="fileMode">644</strong><code id="fileSymbolic">rw-r--r--</code></div>
+          <div class="umask-result"><span class="muted">Directory · base 777</span><strong id="directoryMode">755</strong><code id="directorySymbolic">rwxr-xr-x</code></div>
+        </div>
+        <div id="umaskFeedback" role="status" aria-live="polite">Umask 022 removes group-write and all “other” permissions.</div>
+        <div class="code command"><code>umask 027</code></div>
       </div>
     </section>
 
@@ -252,12 +279,18 @@
         <div class="quiz-question"><h3>3. What does execute permission on a directory allow?</h3>
           <label><input type="radio" name="q3" value="search"> Searching/traversing it by name</label><label><input type="radio" name="q3" value="run"> Running the directory as a program</label><label><input type="radio" name="q3" value="list"> Listing its names by itself</label>
         </div>
+        <div class="quiz-question"><h3>4. In a sticky shared directory, who can remove an entry?</h3>
+          <label><input type="radio" name="q4" value="anyone"> Anyone with write permission on the directory</label><label><input type="radio" name="q4" value="owners"> The entry owner, directory owner, or root</label><label><input type="radio" name="q4" value="root"> Root only</label>
+        </div>
+        <div class="quiz-question"><h3>5. A file is requested with mode <code>666</code> and umask <code>022</code>. What mode is created?</h3>
+          <label><input type="radio" name="q5" value="644"> 644</label><label><input type="radio" name="q5" value="600"> 600</label><label><input type="radio" name="q5" value="755"> 755</label>
+        </div>
         <button class="btn primary" id="checkQuiz">Check answers</button>
         <div id="quizFeedback" role="status" aria-live="polite"></div>
       </div>
     </section>
   </main>
-  <footer><div class="shell">Permission checks here are a teaching model for ordinary Linux discretionary access control. Real access can also depend on ACLs, capabilities, mount options, parent-directory permissions, and security modules such as SELinux or AppArmor.</div></footer>
+  <footer><div class="shell">Permission checks here model ordinary Linux discretionary access and the sticky-directory rule; they do not model every root or capability override. Real access can also depend on ACLs, mount options, parent-directory permissions, and security modules such as SELinux or AppArmor.</div></footer>
   <script>
     (() => {
       const bitValues = { read: 4, write: 2, execute: 1 };
@@ -267,12 +300,15 @@
       const operationSelect = document.getElementById("operation");
       const options = {
         file: [["read", "Read file contents", ["read"]], ["write", "Modify file contents", ["write"]], ["execute", "Run as a program", ["execute"]]],
-        directory: [["list", "List names", ["read", "execute"]], ["traverse", "Access a known name / traverse", ["execute"]], ["create", "Create or remove an entry", ["write", "execute"]]]
+        directory: [["list", "List names", ["read", "execute"]], ["traverse", "Access a known name / traverse", ["execute"]], ["create", "Create an entry", ["write", "execute"]], ["remove", "Remove an entry", ["write", "execute"]]]
       };
-      const labels = { read: "read", write: "write", execute: "execute", list: "read + execute", traverse: "execute", create: "write + execute" };
+      const labels = { read: "read", write: "write", execute: "execute", list: "read + execute", traverse: "execute", create: "write + execute", remove: "write + execute" };
       const getChecked = (group, bit) => checkboxes.find(input => input.dataset.class === group && input.dataset.bit === bit).checked;
       const setMode = (mode) => {
-        const digits = String(mode).padStart(3, "0").slice(-3).split("").map(Number);
+        const modeText = String(mode).padStart(3, "0");
+        const specialBits = modeText.length > 3 ? Number(modeText.slice(0, -3)) : 0;
+        const digits = modeText.slice(-3).split("").map(Number);
+        document.getElementById("stickyBit").checked = Boolean(specialBits & 1);
         classes.forEach((group, index) => bits.forEach(bit => {
           getInput(group, bit).checked = Boolean(digits[index] & bitValues[bit]);
         }));
@@ -282,9 +318,11 @@
       const getInput = (group, bit) => checkboxes.find(input => input.dataset.class === group && input.dataset.bit === bit);
       const updateMode = () => {
         const digits = classes.map(group => bits.reduce((sum, bit) => sum + (getChecked(group, bit) ? bitValues[bit] : 0), 0));
-        const symbolic = classes.map(group => bits.map((bit, index) => getChecked(group, bit) ? ["r", "w", "x"][index] : "-").join("")).join("");
-        document.getElementById("octal").textContent = digits.join("");
-        document.getElementById("symbolic").textContent = symbolic;
+        const symbolicParts = classes.map(group => bits.map((bit, index) => getChecked(group, bit) ? ["r", "w", "x"][index] : "-").join(""));
+        const sticky = document.getElementById("stickyBit").checked;
+        if (sticky) symbolicParts[2] = `${symbolicParts[2].slice(0, 2)}${getChecked("other", "execute") ? "t" : "T"}`;
+        document.getElementById("octal").textContent = `${sticky ? "1" : ""}${digits.join("")}`;
+        document.getElementById("symbolic").textContent = symbolicParts.join("");
         ["ownerDigit", "groupDigit", "otherDigit"].forEach((id, index) => document.getElementById(id).textContent = digits[index]);
       };
       const updateOperations = () => {
@@ -293,6 +331,8 @@
         operationSelect.innerHTML = "";
         options[type].forEach(([value, label]) => operationSelect.add(new Option(label, value)));
         if (options[type].some(([value]) => value === previous)) operationSelect.value = previous;
+        document.querySelector("[data-entry-owner-field]").hidden = type !== "directory" || operationSelect.value !== "remove";
+        document.getElementById("ownerLabel").textContent = type === "directory" ? "Directory owner" : "File owner";
       };
       const runAccessCheck = () => {
         const user = document.getElementById("currentUser").value.trim();
@@ -304,24 +344,53 @@
         const group = user && user === owner ? "owner" : groups.includes(fileGroup) ? "group" : "other";
         const requirements = options[type].find(item => item[0] === operation)?.[2] ?? [];
         const missing = requirements.filter(bit => !getChecked(group, bit));
-        const allowed = missing.length === 0;
+        const sticky = document.getElementById("stickyBit").checked;
+        const entryOwner = document.getElementById("entryOwner").value.trim();
+        const stickyDenied = missing.length === 0 && type === "directory" && operation === "remove" && sticky && user !== "root" && user !== owner && user !== entryOwner;
+        const allowed = missing.length === 0 && !stickyDenied;
         const result = document.getElementById("accessResult");
         result.className = `card result ${allowed ? "allowed" : "denied"}`;
         document.getElementById("resultTitle").textContent = allowed ? "Access allowed" : "Access denied";
         document.getElementById("classHint").textContent = `Matched ${group} permissions`;
         const action = operationSelect.selectedOptions[0]?.textContent.toLowerCase() ?? "perform this action";
         const requirementsText = labels[operation] || "required permission";
-        document.getElementById("resultDetail").innerHTML = allowed
+        document.getElementById("resultDetail").innerHTML = stickyDenied
+          ? `The sticky bit is set: ${escapeHtml(user || "This user")} cannot remove an entry owned by ${escapeHtml(entryOwner || "another user")}. The entry owner, directory owner, or root may remove it.`
+          : allowed
           ? `${group[0].toUpperCase() + group.slice(1)} permissions include <code>${requirementsText}</code>, so ${escapeHtml(user || "this user")} can ${escapeHtml(action)}.`
           : `${group[0].toUpperCase() + group.slice(1)} permissions are missing <code>${missing.join(" + ")}</code>; ${escapeHtml(user || "this user")} cannot ${escapeHtml(action)}.`;
       };
       const escapeHtml = value => value.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+      const updateUmask = () => {
+        const input = document.getElementById("umaskValue");
+        const feedback = document.getElementById("umaskFeedback");
+        const maskText = input.value.trim();
+        if (!/^[0-7]{3}$/.test(maskText)) {
+          document.getElementById("fileMode").textContent = "—";
+          document.getElementById("directoryMode").textContent = "—";
+          document.getElementById("fileSymbolic").textContent = "";
+          document.getElementById("directorySymbolic").textContent = "";
+          feedback.textContent = "Enter exactly three octal digits (0–7), for example 022.";
+          return;
+        }
+        const result = base => base.split("").map((digit, index) => (parseInt(digit, 8) & ~parseInt(maskText[index], 8) & 7).toString(8));
+        const fileDigits = result("666");
+        const directoryDigits = result("777");
+        const toSymbolic = digits => digits.map(digit => [4, 2, 1].map((value, index) => Number(digit) & value ? ["r", "w", "x"][index] : "-").join("")).join("");
+        document.getElementById("fileMode").textContent = fileDigits.join("");
+        document.getElementById("directoryMode").textContent = directoryDigits.join("");
+        document.getElementById("fileSymbolic").textContent = toSymbolic(fileDigits);
+        document.getElementById("directorySymbolic").textContent = toSymbolic(directoryDigits);
+        feedback.textContent = `Umask ${maskText} removes permissions from the requested file and directory modes.`;
+      };
 
       checkboxes.forEach(input => input.addEventListener("change", () => { updateMode(); runAccessCheck(); }));
       document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
-      ["currentUser", "ownerName", "currentGroups", "fileGroup"].forEach(id => document.getElementById(id).addEventListener("input", runAccessCheck));
+      document.getElementById("stickyBit").addEventListener("change", () => { updateMode(); runAccessCheck(); });
+      ["currentUser", "ownerName", "entryOwner", "currentGroups", "fileGroup"].forEach(id => document.getElementById(id).addEventListener("input", runAccessCheck));
       document.getElementById("objectType").addEventListener("change", () => { updateOperations(); runAccessCheck(); });
-      operationSelect.addEventListener("change", runAccessCheck);
+      operationSelect.addEventListener("change", () => { updateOperations(); runAccessCheck(); });
+      document.getElementById("umaskValue").addEventListener("input", updateUmask);
       document.getElementById("testAccess").addEventListener("click", runAccessCheck);
 
       const tabs = [...document.querySelectorAll("[role=tab]")];
@@ -342,14 +411,14 @@
         });
       });
       document.getElementById("checkQuiz").addEventListener("click", () => {
-        const answers = { q1: "640", q2: "group", q3: "search" };
+        const answers = { q1: "640", q2: "group", q3: "search", q4: "owners", q5: "644" };
         const correct = Object.entries(answers).filter(([name, answer]) => document.querySelector(`input[name="${name}"]:checked`)?.value === answer).length;
         const feedback = document.getElementById("quizFeedback");
-        feedback.style.color = correct === 3 ? "var(--green)" : "var(--amber)";
-        feedback.textContent = correct === 3 ? "3/3 — nailed it. Permissions make sense." : `${correct}/3 correct. Review the highlighted concepts above, then try again.`;
+        feedback.style.color = correct === 5 ? "var(--green)" : "var(--amber)";
+        feedback.textContent = correct === 5 ? "5/5 — nailed it. Permissions make sense." : `${correct}/5 correct. Review the highlighted concepts above, then try again.`;
       });
 
-      updateMode(); updateOperations(); runAccessCheck();
+      updateMode(); updateOperations(); runAccessCheck(); updateUmask();
     })();
   </script>
 </body>
