@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101914">
+  <title>Linux File Permissions — Interactive Lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101914;
+      --panel: #18231d;
+      --panel-2: #202e26;
+      --line: #34463a;
+      --text: #edf3e9;
+      --muted: #a3b3a5;
+      --green: #b7f36b;
+      --mint: #82e0b2;
+      --amber: #ffd078;
+      --red: #ff8b7b;
+      --blue: #8fc8ff;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 72% -12%, #2d4833 0, transparent 38%), var(--bg);
+      color: var(--text);
+      font: 16px/1.6 var(--sans);
+    }
+    a { color: var(--green); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 3px solid var(--amber); outline-offset: 3px;
+    }
+    .shell { max-width: 1120px; width: calc(100% - 40px); margin: 0 auto; }
+    header { padding: 58px 0 32px; }
+    .eyebrow { color: var(--green); text-transform: uppercase; font-size: .76rem; font-weight: 800; letter-spacing: .16em; }
+    h1 { max-width: 750px; margin: 12px 0 14px; font-size: clamp(2.45rem, 7vw, 5rem); line-height: .98; letter-spacing: -.065em; }
+    h1 span { color: var(--green); }
+    .lede { max-width: 690px; color: #c0cdbf; font-size: 1.12rem; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 24px; }
+    .pill { border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 5px 11px; font-size: .83rem; }
+    nav { display:flex; gap: 8px; flex-wrap: wrap; margin: 22px 0 34px; }
+    nav a { text-decoration: none; color: var(--text); background: #18231d; border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; font-size: .88rem; }
+    nav a:hover { border-color: var(--green); color: var(--green); }
+    main { padding-bottom: 60px; }
+    section { scroll-margin-top: 22px; margin: 26px 0; }
+    .section-head { display:flex; gap: 16px; align-items: baseline; margin-bottom: 14px; }
+    .step { color: var(--green); font: 700 .85rem var(--mono); }
+    h2 { margin: 0; font-size: clamp(1.5rem, 3.5vw, 2rem); letter-spacing: -.035em; }
+    h3 { margin: 0 0 8px; font-size: 1.08rem; }
+    p { margin: 8px 0 12px; }
+    .muted { color: var(--muted); }
+    .card { background: linear-gradient(145deg, #1b2820, #17211b); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+    .grid-3 { display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .concept { min-height: 152px; }
+    .concept .symbol { display: inline-grid; place-items:center; width:35px; height:35px; border-radius:10px; color:var(--bg); background:var(--green); font:800 1.15rem var(--mono); margin-bottom: 10px; }
+    .concept:nth-child(2) .symbol { background:var(--mint); }
+    .concept:nth-child(3) .symbol { background:var(--blue); }
+    .code { font: .95rem/1.65 var(--mono); background:#0d1510; border:1px solid #293a2f; border-radius:12px; padding: 13px 16px; overflow:auto; color:#dce8dc; }
+    .code .cmd { color: var(--green); }
+    .permissions-intro { display:flex; gap:22px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:14px; }
+    .file-chip { display:inline-flex; align-items:center; gap:10px; background:#0e1711; border:1px solid var(--line); padding:10px 14px; border-radius:12px; font: .95rem var(--mono); }
+    .file-icon { color:var(--amber); font-size:1.2rem; }
+    .permission-layout { display:grid; grid-template-columns: minmax(0,1.3fr) minmax(280px,.8fr); gap:14px; }
+    .permission-card { padding:20px; }
+    .permission-table { display:grid; grid-template-columns: minmax(104px,1.2fr) repeat(3, minmax(60px,1fr)); gap:8px; align-items:center; }
+    .col-head { text-align:center; color:var(--muted); font-size:.8rem; font-weight:700; }
+    .row-label { font-weight:700; }
+    .row-label small { display:block; color:var(--muted); font-weight:400; }
+    .perm-toggle { display:flex; justify-content:center; align-items:center; gap:7px; background:#101a13; border:1px solid #2c3d31; border-radius:10px; padding:9px 5px; cursor:pointer; user-select:none; }
+    .perm-toggle input { accent-color:var(--green); width:17px; height:17px; margin:0; }
+    .perm-toggle span { font: .9rem var(--mono); }
+    .read-on { color:var(--blue); } .write-on { color:var(--amber); } .exec-on { color:var(--mint); }
+    .number-panel { display:flex; flex-direction:column; gap:12px; }
+    .octal-display { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+    .octal-value { font:800 2.25rem/1 var(--mono); letter-spacing:.04em; color:var(--green); }
+    .text-mode { font:700 1.15rem var(--mono); color:var(--blue); }
+    .breakdown { display:grid; grid-template-columns: repeat(3,1fr); gap:7px; }
+    .digit-box { background:#101a13; border:1px solid #2c3d31; border-radius:10px; padding:8px; text-align:center; }
+    .digit-box strong { display:block; font:700 1.3rem var(--mono); color:var(--green); }
+    .digit-box small { display:block; color:var(--muted); font-size:.72rem; }
+    .presets { display:flex; gap:7px; flex-wrap:wrap; }
+    .btn, .preset { border:1px solid var(--line); background:#233228; color:var(--text); border-radius:9px; padding:8px 11px; }
+    .btn:hover, .preset:hover { border-color:var(--green); color:var(--green); }
+    .btn.primary { background:var(--green); color:#142013; border-color:var(--green); font-weight:800; }
+    .btn.primary:hover { background:#c9ff88; }
+    .command { border-left:3px solid var(--green); }
+    .command code { color:var(--green); }
+    .callout { border:1px solid #70592d; border-radius:12px; padding:13px 15px; background:#292316; color:#f4ddb1; }
+    .callout strong { color:var(--amber); }
+    .lab-layout { display:grid; grid-template-columns: minmax(0,1fr) minmax(270px,.75fr); gap:14px; }
+    .fields { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    label.field { display:flex; flex-direction:column; gap:5px; color:var(--muted); font-size:.84rem; }
+    .field input, .field select { color:var(--text); background:#101a13; border:1px solid #34463a; border-radius:9px; padding:9px 10px; width:100%; }
+    .operation-row { display:flex; gap:12px; align-items:end; margin-top:14px; flex-wrap:wrap; }
+    .operation-row .field { flex:1; min-width:170px; }
+    .result { min-height:205px; display:flex; flex-direction:column; justify-content:center; }
+    .result-state { display:flex; gap:10px; align-items:center; font-size:1.3rem; font-weight:800; margin-bottom:9px; }
+    .state-dot { width:12px; height:12px; border-radius:50%; background:var(--green); box-shadow:0 0 15px currentColor; }
+    .result.denied .state-dot { background:var(--red); }
+    .result.denied .result-state { color:var(--red); }
+    .result.allowed .result-state { color:var(--green); }
+    .result-detail { color:#c5d1c6; }
+    .result-detail code { font-family:var(--mono); color:var(--amber); }
+    .tab-row { display:flex; gap:7px; margin-bottom:15px; }
+    .tab { border:1px solid var(--line); background:transparent; border-radius:999px; padding:6px 12px; color:var(--muted); }
+    .tab[aria-selected="true"] { background:var(--green); color:#152014; border-color:var(--green); font-weight:800; }
+    .lesson-panel[hidden] { display:none; }
+    .quiz-question { padding:14px 0; border-top:1px solid var(--line); }
+    .quiz-question:first-of-type { border-top:0; }
+    .quiz-question label { display:flex; align-items:flex-start; gap:9px; padding:5px 0; color:#d0dbd1; cursor:pointer; }
+    .quiz-question input { accent-color:var(--green); margin-top:5px; }
+    #quizFeedback { margin-top:14px; font-weight:700; }
+    footer { border-top:1px solid var(--line); color:var(--muted); padding:24px 0 38px; font-size:.86rem; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    @media (max-width:760px) {
+      .shell { width:calc(100% - 26px); }
+      header { padding-top:38px; }
+      .grid-3, .permission-layout, .lab-layout { grid-template-columns:1fr; }
+      .grid-3 .concept { min-height:0; }
+      .fields { grid-template-columns:1fr; }
+    }
+    @media (max-width:420px) {
+      .card { padding:16px; }
+      .permission-table { grid-template-columns: minmax(82px,1.1fr) repeat(3,minmax(48px,1fr)); gap:5px; }
+      .perm-toggle { gap:4px; padding:8px 3px; }
+      .perm-toggle span { font-size:.8rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="shell">
+    <div class="eyebrow">A hands-on Linux tutorial</div>
+    <h1>Who can do <span>what?</span></h1>
+    <p class="lede">Learn the permission bits behind <code>ls -l</code> and <code>chmod</code>. Change a file's permissions, then test what a user can actually do—right here in your browser.</p>
+    <div class="hero-meta"><span class="pill">No terminal required</span><span class="pill">About 8 minutes</span><span class="pill">Interactive permission lab</span></div>
+    <nav aria-label="Tutorial sections">
+      <a href="#basics">The basics</a><a href="#builder">Build permissions</a><a href="#lab">Access lab</a><a href="#commands">Commands</a><a href="#quiz">Quick check</a>
+    </nav>
+  </header>
+  <main class="shell">
+    <section id="basics" aria-labelledby="basics-title">
+      <div class="section-head"><span class="step">01 /</span><h2 id="basics-title">Three permission bits, three audiences</h2></div>
+      <p>Linux checks permissions in three classes. Each class can be granted <strong>read</strong>, <strong>write</strong>, and <strong>execute</strong>.</p>
+      <div class="grid-3">
+        <article class="card concept"><span class="symbol">u</span><h3>Owner</h3><p class="muted">The user who owns the file. Often the person who created it.</p></article>
+        <article class="card concept"><span class="symbol">g</span><h3>Group</h3><p class="muted">Users in the file's owning group. Useful for sharing with a team.</p></article>
+        <article class="card concept"><span class="symbol">o</span><h3>Other</h3><p class="muted">Everyone else. These are not “all users” if a user matched owner or group first.</p></article>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h3>Reading <code>ls -l</code></h3>
+        <div class="code" aria-label="Example long listing"><span style="color:var(--muted)">-</span><span style="color:var(--blue)">rwx</span><span style="color:var(--mint)">r-x</span><span style="color:var(--amber)">r--</span> 1 maya dev 2048 Jun 12 09:30 deploy.sh<br>&nbsp; <span class="muted">│ └ other: read only</span><br>&nbsp; <span class="muted">└ group: read + execute</span><br><span class="muted">└ owner: read + write + execute</span></div>
+        <p class="muted">The first character describes the object (<code>-</code> regular file, <code>d</code> directory, <code>l</code> symbolic link). The next nine characters are three sets of <code>rwx</code>, in owner → group → other order.</p>
+      </div>
+    </section>
+
+    <section id="builder" aria-labelledby="builder-title">
+      <div class="section-head"><span class="step">02 /</span><h2 id="builder-title">Build a permission mode</h2></div>
+      <p>Toggle the bits to see both forms update. For a regular file, <code>r</code> reads contents, <code>w</code> changes contents, and <code>x</code> runs it as a program.</p>
+      <div class="permissions-intro"><span class="file-chip"><span class="file-icon" aria-hidden="true">▤</span> <span>deploy.sh</span></span><span class="muted">The first digit in a four-digit mode can represent special bits; we focus on the usual nine bits here.</span></div>
+      <div class="permission-layout">
+        <div class="card permission-card">
+          <div class="permission-table" role="group" aria-label="Permission bits by class">
+            <span></span><span class="col-head">Owner · u</span><span class="col-head">Group · g</span><span class="col-head">Other · o</span>
+            <span class="row-label">Read<small>r · value 4</small></span>
+            <label class="perm-toggle"><input type="checkbox" data-class="owner" data-bit="read" checked aria-label="Owner read"><span class="read-on">r</span></label>
+            <label class="perm-toggle"><input type="checkbox" data-class="group" data-bit="read" checked aria-label="Group read"><span class="read-on">r</span></label>
+            <label class="perm-toggle"><input type="checkbox" data-class="other" data-bit="read" checked aria-label="Other read"><span class="read-on">r</span></label>
+            <span class="row-label">Write<small>w · value 2</small></span>
+            <label class="perm-toggle"><input type="checkbox" data-class="owner" data-bit="write" checked aria-label="Owner write"><span class="write-on">w</span></label>
+            <label class="perm-toggle"><input type="checkbox" data-class="group" data-bit="write" aria-label="Group write"><span class="write-on">w</span></label>
+            <label class="perm-toggle"><input type="checkbox" data-class="other" data-bit="write" aria-label="Other write"><span class="write-on">w</span></label>
+            <span class="row-label">Execute<small>x · value 1</small></span>
+            <label class="perm-toggle"><input type="checkbox" data-class="owner" data-bit="execute" checked aria-label="Owner execute"><span class="exec-on">x</span></label>
+            <label class="perm-toggle"><input type="checkbox" data-class="group" data-bit="execute" checked aria-label="Group execute"><span class="exec-on">x</span></label>
+            <label class="perm-toggle"><input type="checkbox" data-class="other" data-bit="execute" aria-label="Other execute"><span class="exec-on">x</span></label>
+          </div>
+        </div>
+        <aside class="card number-panel" aria-live="polite">
+          <div class="octal-display"><div><div class="muted" style="font-size:.8rem">OCTAL MODE</div><div class="octal-value" id="octal">754</div></div><div><div class="muted" style="font-size:.8rem">SYMBOLIC</div><div class="text-mode" id="symbolic">rwxr-xr--</div></div></div>
+          <div class="breakdown" aria-label="Octal digits by class"><div class="digit-box"><strong id="ownerDigit">7</strong><small>owner = 4+2+1</small></div><div class="digit-box"><strong id="groupDigit">5</strong><small>group = 4+0+1</small></div><div class="digit-box"><strong id="otherDigit">4</strong><small>other = 4+0+0</small></div></div>
+          <div><div class="muted" style="font-size:.83rem;margin-bottom:6px">Try a common mode</div><div class="presets"><button class="preset" data-mode="644">644 · private edits</button><button class="preset" data-mode="755">755 · executable</button><button class="preset" data-mode="600">600 · owner only</button><button class="preset" data-mode="777" title="Avoid this for ordinary files">777 · risky</button></div></div>
+          <div class="callout"><strong>Why octal?</strong> Add the values for each class: read = 4, write = 2, execute = 1. So <code>rwx</code> is 4+2+1 = 7; <code>r-x</code> is 4+0+1 = 5.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="lab" aria-labelledby="lab-title">
+      <div class="section-head"><span class="step">03 /</span><h2 id="lab-title">Access lab: test a user</h2></div>
+      <p>Linux compares the current user with the owner first, then checks group membership, and otherwise uses “other.” Change the fields or permission bits above to see the result.</p>
+      <div class="lab-layout">
+        <div class="card">
+          <div class="fields">
+            <label class="field" for="currentUser">Current user<input id="currentUser" value="lee" autocomplete="off"></label>
+            <label class="field" for="ownerName">File owner<input id="ownerName" value="maya" autocomplete="off"></label>
+            <label class="field" for="currentGroups">User's groups <small>(comma-separated)</small><input id="currentGroups" value="dev, qa" autocomplete="off"></label>
+            <label class="field" for="fileGroup">File's group<input id="fileGroup" value="dev" autocomplete="off"></label>
+            <label class="field" for="objectType">Object type<select id="objectType"><option value="file">Regular file</option><option value="directory">Directory</option></select></label>
+            <label class="field" for="operation">Attempted operation<select id="operation"></select></label>
+          </div>
+          <div class="operation-row"><button class="btn primary" id="testAccess">Test access</button><span class="muted" id="classHint" aria-live="polite">Checking…</span></div>
+        </div>
+        <div class="card result allowed" id="accessResult" aria-live="polite" aria-atomic="true">
+          <div class="result-state"><span class="state-dot" aria-hidden="true"></span><span id="resultTitle">Access allowed</span></div>
+          <div class="result-detail" id="resultDetail">Group <code>dev</code> has read permission, so lee can read this file.</div>
+        </div>
+      </div>
+      <div class="callout" style="margin-top:12px"><strong>Directories are different:</strong> read means list names; write means create, remove, or rename entries; execute means search/traverse (access items by name). Listing usually needs both read <em>and</em> execute. Creating an entry needs write <em>and</em> execute.</div>
+    </section>
+
+    <section id="commands" aria-labelledby="commands-title">
+      <div class="section-head"><span class="step">04 /</span><h2 id="commands-title">Change permissions with <code>chmod</code></h2></div>
+      <div class="tab-row" role="tablist" aria-label="Chmod examples">
+        <button class="tab" id="tab-numeric" role="tab" aria-selected="true" aria-controls="panel-numeric">Numeric</button>
+        <button class="tab" id="tab-symbolic" role="tab" aria-selected="false" aria-controls="panel-symbolic">Symbolic</button>
+      </div>
+      <div class="card lesson-panel" id="panel-numeric" role="tabpanel" aria-labelledby="tab-numeric">
+        <h3>Numeric mode sets the whole permission triplet</h3>
+        <div class="code command"><code>chmod 640 report.txt</code></div>
+        <p><code>6 = rw-</code> for the owner, <code>4 = r--</code> for the group, and <code>0 = ---</code> for others. This replaces the previous nine permission bits.</p>
+        <p class="muted">Use <code>chmod -R</code> with care: recursive changes can affect every file and directory below a path.</p>
+      </div>
+      <div class="card lesson-panel" id="panel-symbolic" role="tabpanel" aria-labelledby="tab-symbolic" hidden>
+        <h3>Symbolic mode changes selected bits</h3>
+        <div class="code command"><code>chmod u+x,g-w script.sh</code></div>
+        <p><code>u</code> owner, <code>g</code> group, <code>o</code> others, <code>a</code> all. The operators are <code>+</code> add, <code>-</code> remove, and <code>=</code> set exactly.</p>
+        <div class="code command"><code>chmod o= file.txt<br>chmod a+r notes.txt</code></div>
+        <p>The first removes all permissions from others; the second adds read permission to all classes without changing their other bits.</p>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h3>New files and <code>umask</code></h3>
+        <p>When a program creates a file or directory, the <strong>umask</strong> masks off permissions from the usual starting modes: <code>666</code> for files and <code>777</code> for directories. With a common umask of <code>022</code>, new files commonly become <code>644</code> and directories <code>755</code>. Programs can choose stricter modes; umask is a mask, not ordinary subtraction.</p>
+      </div>
+    </section>
+
+    <section id="quiz" aria-labelledby="quiz-title">
+      <div class="section-head"><span class="step">05 /</span><h2 id="quiz-title">Quick check</h2></div>
+      <div class="card">
+        <p class="muted">Choose one answer for each, then check your understanding.</p>
+        <div class="quiz-question"><h3>1. What numeric mode is <code>rw-r-----</code>?</h3>
+          <label><input type="radio" name="q1" value="640"> 640</label><label><input type="radio" name="q1" value="750"> 750</label><label><input type="radio" name="q1" value="604"> 604</label>
+        </div>
+        <div class="quiz-question"><h3>2. A user is in the file's group but is not its owner. Which class applies?</h3>
+          <label><input type="radio" name="q2" value="group"> Group</label><label><input type="radio" name="q2" value="other"> Other</label><label><input type="radio" name="q2" value="both"> Both are added together</label>
+        </div>
+        <div class="quiz-question"><h3>3. What does execute permission on a directory allow?</h3>
+          <label><input type="radio" name="q3" value="search"> Searching/traversing it by name</label><label><input type="radio" name="q3" value="run"> Running the directory as a program</label><label><input type="radio" name="q3" value="list"> Listing its names by itself</label>
+        </div>
+        <button class="btn primary" id="checkQuiz">Check answers</button>
+        <div id="quizFeedback" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="shell">Permission checks here are a teaching model for ordinary Linux discretionary access control. Real access can also depend on ACLs, capabilities, mount options, parent-directory permissions, and security modules such as SELinux or AppArmor.</div></footer>
+  <script>
+    (() => {
+      const bitValues = { read: 4, write: 2, execute: 1 };
+      const classes = ["owner", "group", "other"];
+      const bits = ["read", "write", "execute"];
+      const checkboxes = [...document.querySelectorAll(".permission-table input[type=checkbox]")];
+      const operationSelect = document.getElementById("operation");
+      const options = {
+        file: [["read", "Read file contents", ["read"]], ["write", "Modify file contents", ["write"]], ["execute", "Run as a program", ["execute"]]],
+        directory: [["list", "List names", ["read", "execute"]], ["traverse", "Access a known name / traverse", ["execute"]], ["create", "Create or remove an entry", ["write", "execute"]]]
+      };
+      const labels = { read: "read", write: "write", execute: "execute", list: "read + execute", traverse: "execute", create: "write + execute" };
+      const getChecked = (group, bit) => checkboxes.find(input => input.dataset.class === group && input.dataset.bit === bit).checked;
+      const setMode = (mode) => {
+        const digits = String(mode).padStart(3, "0").slice(-3).split("").map(Number);
+        classes.forEach((group, index) => bits.forEach(bit => {
+          getInput(group, bit).checked = Boolean(digits[index] & bitValues[bit]);
+        }));
+        updateMode();
+        runAccessCheck();
+      };
+      const getInput = (group, bit) => checkboxes.find(input => input.dataset.class === group && input.dataset.bit === bit);
+      const updateMode = () => {
+        const digits = classes.map(group => bits.reduce((sum, bit) => sum + (getChecked(group, bit) ? bitValues[bit] : 0), 0));
+        const symbolic = classes.map(group => bits.map((bit, index) => getChecked(group, bit) ? ["r", "w", "x"][index] : "-").join("")).join("");
+        document.getElementById("octal").textContent = digits.join("");
+        document.getElementById("symbolic").textContent = symbolic;
+        ["ownerDigit", "groupDigit", "otherDigit"].forEach((id, index) => document.getElementById(id).textContent = digits[index]);
+      };
+      const updateOperations = () => {
+        const type = document.getElementById("objectType").value;
+        const previous = operationSelect.value;
+        operationSelect.innerHTML = "";
+        options[type].forEach(([value, label]) => operationSelect.add(new Option(label, value)));
+        if (options[type].some(([value]) => value === previous)) operationSelect.value = previous;
+      };
+      const runAccessCheck = () => {
+        const user = document.getElementById("currentUser").value.trim();
+        const owner = document.getElementById("ownerName").value.trim();
+        const groups = document.getElementById("currentGroups").value.split(",").map(value => value.trim()).filter(Boolean);
+        const fileGroup = document.getElementById("fileGroup").value.trim();
+        const type = document.getElementById("objectType").value;
+        const operation = operationSelect.value;
+        const group = user && user === owner ? "owner" : groups.includes(fileGroup) ? "group" : "other";
+        const requirements = options[type].find(item => item[0] === operation)?.[2] ?? [];
+        const missing = requirements.filter(bit => !getChecked(group, bit));
+        const allowed = missing.length === 0;
+        const result = document.getElementById("accessResult");
+        result.className = `card result ${allowed ? "allowed" : "denied"}`;
+        document.getElementById("resultTitle").textContent = allowed ? "Access allowed" : "Access denied";
+        document.getElementById("classHint").textContent = `Matched ${group} permissions`;
+        const action = operationSelect.selectedOptions[0]?.textContent.toLowerCase() ?? "perform this action";
+        const requirementsText = labels[operation] || "required permission";
+        document.getElementById("resultDetail").innerHTML = allowed
+          ? `${group[0].toUpperCase() + group.slice(1)} permissions include <code>${requirementsText}</code>, so ${escapeHtml(user || "this user")} can ${escapeHtml(action)}.`
+          : `${group[0].toUpperCase() + group.slice(1)} permissions are missing <code>${missing.join(" + ")}</code>; ${escapeHtml(user || "this user")} cannot ${escapeHtml(action)}.`;
+      };
+      const escapeHtml = value => value.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+
+      checkboxes.forEach(input => input.addEventListener("change", () => { updateMode(); runAccessCheck(); }));
+      document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
+      ["currentUser", "ownerName", "currentGroups", "fileGroup"].forEach(id => document.getElementById(id).addEventListener("input", runAccessCheck));
+      document.getElementById("objectType").addEventListener("change", () => { updateOperations(); runAccessCheck(); });
+      operationSelect.addEventListener("change", runAccessCheck);
+      document.getElementById("testAccess").addEventListener("click", runAccessCheck);
+
+      const tabs = [...document.querySelectorAll("[role=tab]")];
+      const activateTab = selected => {
+        tabs.forEach(tab => {
+          const active = tab === selected;
+          tab.setAttribute("aria-selected", String(active));
+          document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
+        });
+      };
+      tabs.forEach((tab, index) => {
+        tab.addEventListener("click", () => activateTab(tab));
+        tab.addEventListener("keydown", event => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          event.preventDefault();
+          const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+          tabs[next].focus(); activateTab(tabs[next]);
+        });
+      });
+      document.getElementById("checkQuiz").addEventListener("click", () => {
+        const answers = { q1: "640", q2: "group", q3: "search" };
+        const correct = Object.entries(answers).filter(([name, answer]) => document.querySelector(`input[name="${name}"]:checked`)?.value === answer).length;
+        const feedback = document.getElementById("quizFeedback");
+        feedback.style.color = correct === 3 ? "var(--green)" : "var(--amber)";
+        feedback.textContent = correct === 3 ? "3/3 — nailed it. Permissions make sense." : `${correct}/3 correct. Review the highlighted concepts above, then try again.`;
+      });
+
+      updateMode(); updateOperations(); runAccessCheck();
+    })();
+  </script>
+</body>
+</html>

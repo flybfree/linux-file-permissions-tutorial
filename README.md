@@ -1,0 +1,25 @@
+# Linux File Permissions — Interactive Tutorial
+
+A self-contained, browser-based tutorial for learning Linux file permissions. No build step or external dependencies are required.
+
+## Use it
+
+Open [`index.html`](index.html) in a browser, or serve this directory with any static web server.
+
+## What you'll learn
+
+- Read the owner, group, and other permission classes in `ls -l` output.
+- Toggle read, write, and execute bits and see symbolic and octal modes update.
+- Simulate access checks for files and directories, including directory search/traverse rules.
+- Compare numeric and symbolic `chmod` forms and learn how `umask` affects new files.
+- Check your understanding with a short quiz.
+
+The access simulator is an educational model. Actual Linux access may also depend on parent-directory permissions, ACLs, capabilities, mount options, and security modules such as SELinux or AppArmor.
+
+## GitHub Pages
+
+To publish it, enable GitHub Pages for the `main` branch and the root (`/`) directory in the repository's **Settings → Pages**. The tutorial is already at `index.html`.
+
+## License
+
+No license is specified. Add one if you want to permit reuse or redistribution.
